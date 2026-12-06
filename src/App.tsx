@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
+import { BakalariView } from './components/BakalariView';
 import { CalendarView } from './components/CalendarView';
 import { MealsView } from './components/MealsView';
 import { ShoppingView } from './components/ShoppingView';
@@ -8,6 +9,7 @@ import { TopHeader } from './components/TopHeader';
 import { dataServices } from './services/dataProvider';
 import type {
   AppTab,
+  BakalariChildSummary,
   CalendarEvent,
   CalendarViewMode,
   CreateCalendarEventInput,
@@ -40,6 +42,9 @@ export function App() {
   const [tasks, setTasks] = useState<TaskItem[]>([]);
   const [meals, setMeals] = useState<MealPlanEntry[]>([]);
   const [shoppingItems, setShoppingItems] = useState<ShoppingItem[]>([]);
+  const [bakalariSummaries, setBakalariSummaries] = useState<
+    BakalariChildSummary[]
+  >([]);
   const [toast, setToast] = useState<string | null>(null);
 
   const showToast = useCallback((message: string) => {
@@ -53,19 +58,26 @@ export function App() {
   useEffect(() => {
     let mounted = true;
     async function loadInitial() {
-      const [loadedMembers, loadedWeather, loadedTasks, loadedShopping] =
-        await Promise.all([
-          dataServices.family.getMembers(),
-          dataServices.weather.getCurrentWeather(),
-          dataServices.tasks.listTasks(),
-          dataServices.shopping.listItems(),
-        ]);
+      const [
+        loadedMembers,
+        loadedWeather,
+        loadedTasks,
+        loadedShopping,
+        loadedBakalari,
+      ] = await Promise.all([
+        dataServices.family.getMembers(),
+        dataServices.weather.getCurrentWeather(),
+        dataServices.tasks.listTasks(),
+        dataServices.shopping.listItems(),
+        dataServices.bakalari.getChildSummaries(),
+      ]);
       if (!mounted) return;
       setMembers(loadedMembers);
       setActiveMemberIds(loadedMembers.map((m) => m.id));
       setWeather(loadedWeather);
       setTasks(loadedTasks);
       setShoppingItems(loadedShopping);
+      setBakalariSummaries(loadedBakalari);
     }
     loadInitial();
     return () => {
@@ -191,8 +203,26 @@ export function App() {
     showToast('Nakoupené položky byly odstraněny');
   };
 
+  // Bakaláři actions
+  const handleToggleBakalariHomework = async (homeworkId: string) => {
+    await dataServices.bakalari.toggleHomework(homeworkId);
+    setBakalariSummaries(await dataServices.bakalari.getChildSummaries());
+  };
+
+  const handleMarkBakalariNoticeRead = async (noticeId: string) => {
+    await dataServices.bakalari.markNoticeRead(noticeId);
+    setBakalariSummaries(await dataServices.bakalari.getChildSummaries());
+  };
+
   const openTaskCount = tasks.filter((t) => !t.completed).length;
   const openShoppingCount = shoppingItems.filter((i) => !i.checked).length;
+  const bakalariAlertCount = bakalariSummaries.reduce(
+    (sum, child) =>
+      sum +
+      child.homeworks.filter((h) => !h.completed).length +
+      child.notices.filter((n) => n.unread).length,
+    0
+  );
 
   return (
     <div className="app-shell">
@@ -201,6 +231,7 @@ export function App() {
         onSelectTab={setActiveTab}
         openTaskCount={openTaskCount}
         openShoppingCount={openShoppingCount}
+        bakalariAlertCount={bakalariAlertCount}
         calendarProviderName={dataServices.calendar.providerName}
       />
 
@@ -258,6 +289,16 @@ export function App() {
               onToggleItem={handleToggleShoppingItem}
               onDeleteItem={handleDeleteShoppingItem}
               onClearChecked={handleClearCheckedShopping}
+            />
+          )}
+
+          {activeTab === 'bakalari' && (
+            <BakalariView
+              summaries={bakalariSummaries}
+              members={members}
+              activeMemberIds={activeMemberIds}
+              onToggleHomework={handleToggleBakalariHomework}
+              onMarkNoticeRead={handleMarkBakalariNoticeRead}
             />
           )}
         </main>

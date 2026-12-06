@@ -1,4 +1,5 @@
 import type {
+  BakalariChildSummary,
   CalendarEvent,
   CreateCalendarEventInput,
   FamilyMember,
@@ -12,12 +13,14 @@ import { mergeDuplicateEvents } from './deduplication';
 import {
   createInitialMealPlan,
   createInitialRawCalendarEvents,
+  INITIAL_BAKALARI_SUMMARIES,
   INITIAL_SHOPPING_ITEMS,
   INITIAL_TASKS,
   MOCK_FAMILY_MEMBERS,
   MOCK_WEATHER,
 } from './mockData';
 import type {
+  BakalariRepository,
   CalendarRepository,
   DateRange,
   FamilyRepository,
@@ -220,5 +223,48 @@ export class InMemoryShoppingRepository implements ShoppingRepository {
 export class MockWeatherService implements WeatherService {
   async getCurrentWeather(): Promise<WeatherData> {
     return { ...MOCK_WEATHER };
+  }
+}
+
+export class InMemoryBakalariRepository implements BakalariRepository {
+  readonly providerName = 'Mock Bakaláři (připraveno pro API v3)';
+  private summaries: BakalariChildSummary[] = INITIAL_BAKALARI_SUMMARIES.map(
+    (s) => ({
+      ...s,
+      todayLessons: s.todayLessons.map((l) => ({ ...l })),
+      recentMarks: s.recentMarks.map((m) => ({ ...m })),
+      homeworks: s.homeworks.map((h) => ({ ...h })),
+      notices: s.notices.map((n) => ({ ...n })),
+    })
+  );
+
+  async getChildSummaries(): Promise<BakalariChildSummary[]> {
+    return this.summaries.map((s) => ({
+      ...s,
+      todayLessons: s.todayLessons.map((l) => ({ ...l })),
+      recentMarks: s.recentMarks.map((m) => ({ ...m })),
+      homeworks: s.homeworks.map((h) => ({ ...h })),
+      notices: s.notices.map((n) => ({ ...n })),
+    }));
+  }
+
+  async toggleHomework(homeworkId: string): Promise<void> {
+    for (const child of this.summaries) {
+      const hw = child.homeworks.find((h) => h.id === homeworkId);
+      if (hw) {
+        hw.completed = !hw.completed;
+        return;
+      }
+    }
+  }
+
+  async markNoticeRead(noticeId: string): Promise<void> {
+    for (const child of this.summaries) {
+      const notice = child.notices.find((n) => n.id === noticeId);
+      if (notice) {
+        notice.unread = false;
+        return;
+      }
+    }
   }
 }

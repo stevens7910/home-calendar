@@ -129,5 +129,60 @@ export interface WeatherData {
   humidity: number;
 }
 
-export type AppTab = 'calendar' | 'tasks' | 'meals' | 'shopping';
+export type AppTab = 'calendar' | 'tasks' | 'meals' | 'shopping' | 'bakalari';
 export type CalendarViewMode = 'week' | 'day';
+
+/* ==================== BAKALÁŘI (ŠKOLNÍ PŘEHLED) ==================== */
+
+export interface BakalariLesson {
+  id: string;
+  hourIndex: number;
+  timeRange: string;
+  subject: string;
+  subjectShort: string;
+  room: string;
+  teacher: string;
+  changeType: 'normal' | 'substitution' | 'cancelled' | 'room-change';
+  changeNote?: string;
+}
+
+export interface BakalariMark {
+  id: string;
+  memberId: MemberId;
+  subject: string;
+  markText: string;
+  caption: string;
+  weight: number;
+  dateLabel: string;
+  isNew?: boolean;
+}
+
+export interface BakalariHomework {
+  id: string;
+  memberId: MemberId;
+  subject: string;
+  content: string;
+  dueLabel: string;
+  completed: boolean;
+}
+
+export interface BakalariNotice {
+  id: string;
+  memberId: MemberId;
+  from: string;
+  title: string;
+  preview: string;
+  dateLabel: string;
+  unread: boolean;
+}
+
+export interface BakalariChildSummary {
+  memberId: MemberId;
+  schoolName: string;
+  className: string;
+  averageGrade: string;
+  todayLessons: BakalariLesson[];
+  recentMarks: BakalariMark[];
+  homeworks: BakalariHomework[];
+  notices: BakalariNotice[];
+}

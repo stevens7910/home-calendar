@@ -1,6 +1,7 @@
 import {
   CalendarDays,
   CheckSquare,
+  GraduationCap,
   Home,
   ShoppingCart,
   UtensilsCrossed,
@@ -12,6 +13,7 @@ interface SidebarNavProps {
   onSelectTab: (tab: AppTab) => void;
   openTaskCount: number;
   openShoppingCount: number;
+  bakalariAlertCount: number;
   calendarProviderName: string;
 }
 
@@ -24,6 +26,7 @@ const NAV_ITEMS: Array<{
   { id: 'tasks', label: 'Úkoly', icon: CheckSquare },
   { id: 'meals', label: 'Jídelníček', icon: UtensilsCrossed },
   { id: 'shopping', label: 'Nákup', icon: ShoppingCart },
+  { id: 'bakalari', label: 'Bakaláři', icon: GraduationCap },
 ];
 
 export function SidebarNav({
@@ -31,6 +34,7 @@ export function SidebarNav({
   onSelectTab,
   openTaskCount,
   openShoppingCount,
+  bakalariAlertCount,
   calendarProviderName,
 }: SidebarNavProps) {
   return (
@@ -50,7 +54,9 @@ export function SidebarNav({
               ? openTaskCount
               : id === 'shopping'
                 ? openShoppingCount
-                : 0;
+                : id === 'bakalari'
+                  ? bakalariAlertCount
+                  : 0;
 
           return (
             <button

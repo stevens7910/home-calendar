@@ -25,3 +25,4 @@ Datová vrstva je přísně oddělena od UI komponent:
 - `src/services/deduplication.ts` – čistý engine `mergeDuplicateEvents()`, který slučuje duplicitní události napříč kalendáři podle `iCalUID` nebo podle normalizovaného názvu (bez diakritiky) a shodného času.
 - `src/services/mockRepositories.ts` – aktuální in-memory implementace nad čistými mock daty (`src/services/mockData.ts`), která už používá stejný deduplication pipeline.
 - `src/services/googleCalendarAdapter.ts` – připravený adaptér `GoogleCalendarRepository` pro Google Calendar API v3. Pro přepnutí stačí v `src/services/dataProvider.ts` zaměnit `InMemoryCalendarRepository` za `GoogleCalendarRepository` s OAuth2 tokenem a mapováním kalendářů na 4 členy rodiny.
+- `src/services/bakalariAdapter.ts` – připravený adaptér `BakalariApiRepository` pro školní systém **Bakaláři API v3** (rozvrh, suplování, známky, domácí úkoly a zprávy Komens pro děti).

@@ -1,4 +1,5 @@
 import type {
+  BakalariChildSummary,
   CalendarEvent,
   CreateCalendarEventInput,
   FamilyMember,
@@ -54,6 +55,13 @@ export interface WeatherService {
   getCurrentWeather(): Promise<WeatherData>;
 }
 
+export interface BakalariRepository {
+  readonly providerName: string;
+  getChildSummaries(): Promise<BakalariChildSummary[]>;
+  toggleHomework(homeworkId: string): Promise<void>;
+  markNoticeRead(noticeId: string): Promise<void>;
+}
+
 export interface DataServices {
   family: FamilyRepository;
   calendar: CalendarRepository;
@@ -61,4 +69,5 @@ export interface DataServices {
   meals: MealRepository;
   shopping: ShoppingRepository;
   weather: WeatherService;
+  bakalari: BakalariRepository;
 }

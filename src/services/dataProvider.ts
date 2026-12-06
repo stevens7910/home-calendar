@@ -1,4 +1,5 @@
 import {
+  InMemoryBakalariRepository,
   InMemoryCalendarRepository,
   InMemoryFamilyRepository,
   InMemoryMealRepository,
@@ -24,6 +25,7 @@ export function createDataServices(): DataServices {
     meals: new InMemoryMealRepository(now),
     shopping: new InMemoryShoppingRepository(),
     weather: new MockWeatherService(),
+    bakalari: new InMemoryBakalariRepository(),
   };
 }
 
