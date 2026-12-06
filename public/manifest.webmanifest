@@ -1,0 +1,19 @@
+{
+  "name": "Rodinný kalendář · Domácí přehled",
+  "short_name": "Kalendář",
+  "description": "Rodinný kalendář, úkoly, jídelníček a nákupní seznam optimalizovaný pro tablet na šířku.",
+  "start_url": "./",
+  "display": "standalone",
+  "orientation": "landscape",
+  "background_color": "#FAF6F0",
+  "theme_color": "#FAF6F0",
+  "lang": "cs",
+  "icons": [
+    {
+      "src": "./icons/app-icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
