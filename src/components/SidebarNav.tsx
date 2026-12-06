@@ -14,7 +14,8 @@ interface SidebarNavProps {
   openTaskCount: number;
   openShoppingCount: number;
   bakalariAlertCount: number;
-  calendarProviderName: string;
+  isGoogleConnected: boolean;
+  onOpenGoogleConnect: () => void;
 }
 
 const NAV_ITEMS: Array<{
@@ -35,7 +36,8 @@ export function SidebarNav({
   openTaskCount,
   openShoppingCount,
   bakalariAlertCount,
-  calendarProviderName,
+  isGoogleConnected,
+  onOpenGoogleConnect,
 }: SidebarNavProps) {
   return (
     <aside className="sidebar-nav" aria-label="Hlavní navigace">
@@ -43,7 +45,7 @@ export function SidebarNav({
         <div className="sidebar-logo" aria-hidden="true">
           <Home size={24} strokeWidth={2.3} />
         </div>
-        <span className="sidebar-brand-label">Novákovi</span>
+        <span className="sidebar-brand-label">Rodina</span>
       </div>
 
       <nav className="sidebar-tabs">
@@ -79,13 +81,28 @@ export function SidebarNav({
       </nav>
 
       <div className="sidebar-footer">
-        <div
+        <button
+          type="button"
           className="sync-pill"
-          title={`Datový zdroj: ${calendarProviderName}. Připraveno pro napojení Google Calendar API.`}
+          onClick={onOpenGoogleConnect}
+          title={
+            isGoogleConnected
+              ? 'Připojeno ke Google Kalendáři – klikněte pro nastavení'
+              : 'Přihlásit se ke Google Kalendáři'
+          }
         >
-          <span className="sync-dot" aria-hidden="true" />
-          <span>Mock data</span>
-        </div>
+          <span
+            className="sync-dot"
+            style={{
+              backgroundColor: isGoogleConnected ? '#3fa372' : '#d97746',
+              boxShadow: isGoogleConnected
+                ? '0 0 0 3px rgba(63, 163, 114, 0.2)'
+                : '0 0 0 3px rgba(217, 119, 70, 0.2)',
+            }}
+            aria-hidden="true"
+          />
+          <span>{isGoogleConnected ? 'Google' : 'Přihlásit'}</span>
+        </button>
       </div>
     </aside>
   );

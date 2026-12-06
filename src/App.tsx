@@ -1,12 +1,24 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { BakalariView } from './components/BakalariView';
 import { CalendarView } from './components/CalendarView';
+import { GoogleConnectModal } from './components/GoogleConnectModal';
 import { MealsView } from './components/MealsView';
 import { ShoppingView } from './components/ShoppingView';
 import { SidebarNav } from './components/SidebarNav';
 import { TasksView } from './components/TasksView';
 import { TopHeader } from './components/TopHeader';
 import { dataServices } from './services/dataProvider';
+import {
+  buildDefaultMappings,
+  getSavedCalendarMappings,
+  getSavedGoogleClientId,
+  saveCalendarMappings,
+  signInWithGoogle,
+  signOutGoogle,
+  type CalendarMappingsRecord,
+  type GoogleSession,
+} from './services/googleAuth';
+import { GoogleCalendarRepository } from './services/googleCalendarAdapter';
 import type {
   AppTab,
   BakalariChildSummary,
@@ -46,6 +58,17 @@ export function App() {
     BakalariChildSummary[]
   >([]);
   const [toast, setToast] = useState<string | null>(null);
+
+  // Google Calendar OAuth2 state (strictly client-side, never committed)
+  const [googleSession, setGoogleSession] = useState<GoogleSession | null>(null);
+  const [googleClientId, setGoogleClientId] = useState<string>(() =>
+    getSavedGoogleClientId()
+  );
+  const [calendarMappings, setCalendarMappings] =
+    useState<CalendarMappingsRecord>(() => getSavedCalendarMappings());
+  const [isGoogleModalOpen, setIsGoogleModalOpen] = useState(false);
+  const [isGoogleLoading, setIsGoogleLoading] = useState(false);
+  const [googleError, setGoogleError] = useState<string | null>(null);
 
   const showToast = useCallback((message: string) => {
     setToast(message);
@@ -89,12 +112,35 @@ export function App() {
   const weekDays = useMemo(() => getWeekDays(anchorDate), [anchorDate]);
   const weekDateKeys = useMemo(() => weekDays.map(toDateKey), [weekDays]);
 
+  const activeCalendarRepo = useMemo(() => {
+    if (!googleSession) return dataServices.calendar;
+
+    const sources = googleSession.calendars
+      .filter((cal) => calendarMappings[cal.id]?.enabled !== false)
+      .map((cal) => ({
+        calendarId: cal.id,
+        memberId: calendarMappings[cal.id]?.memberId ?? ('tata' as MemberId),
+      }));
+
+    return new GoogleCalendarRepository({
+      getAccessToken: async () => googleSession.accessToken,
+      sources,
+    });
+  }, [googleSession, calendarMappings]);
+
   const refreshEvents = useCallback(async () => {
     const start = startOfWeekMonday(anchorDate);
     const end = endOfDay(addDays(start, 6));
-    const list = await dataServices.calendar.listEvents({ start, end });
-    setEvents(list);
-  }, [anchorDate]);
+    try {
+      const list = await activeCalendarRepo.listEvents({ start, end });
+      setEvents(list);
+    } catch (err) {
+      const msg =
+        err instanceof Error ? err.message : 'Chyba při načítání kalendáře.';
+      setGoogleError(msg);
+      showToast(msg);
+    }
+  }, [anchorDate, activeCalendarRepo, showToast]);
 
   const refreshMeals = useCallback(async () => {
     const list = await dataServices.meals.listMeals(weekDateKeys);
@@ -125,17 +171,72 @@ export function App() {
     setActiveMemberIds(members.map((m) => m.id));
   };
 
+  // Google OAuth2 handlers
+  const handleGoogleSignIn = async (clientIdInput: string) => {
+    setIsGoogleLoading(true);
+    setGoogleError(null);
+    try {
+      const session = await signInWithGoogle(clientIdInput);
+      const nextMappings = buildDefaultMappings(
+        session.calendars,
+        calendarMappings
+      );
+      saveCalendarMappings(nextMappings);
+      setGoogleClientId(clientIdInput.trim());
+      setCalendarMappings(nextMappings);
+      setGoogleSession(session);
+      showToast(`Přihlášeno k Google Kalendáři (${session.email})`);
+    } catch (err) {
+      setGoogleError(
+        err instanceof Error ? err.message : 'Přihlášení se nezdařilo.'
+      );
+    } finally {
+      setIsGoogleLoading(false);
+    }
+  };
+
+  const handleGoogleSignOut = () => {
+    signOutGoogle(googleSession?.accessToken);
+    setGoogleSession(null);
+    setGoogleError(null);
+    showToast('Odhlášeno z Google Kalendáře');
+  };
+
+  const handleUpdateCalendarMapping = (
+    calendarId: string,
+    patch: { enabled?: boolean; memberId?: MemberId }
+  ) => {
+    setCalendarMappings((prev) => {
+      const current = prev[calendarId] ?? {
+        enabled: true,
+        memberId: 'tata' as MemberId,
+      };
+      const next: CalendarMappingsRecord = {
+        ...prev,
+        [calendarId]: { ...current, ...patch },
+      };
+      saveCalendarMappings(next);
+      return next;
+    });
+  };
+
   // Calendar CRUD
   const handleCreateEvent = async (input: CreateCalendarEventInput) => {
-    await dataServices.calendar.createEvent(input);
+    await activeCalendarRepo.createEvent(input);
     await refreshEvents();
     showToast(`Událost „${input.title}“ přidána`);
   };
 
   const handleDeleteEvent = async (eventId: string) => {
-    await dataServices.calendar.deleteEvent(eventId);
-    await refreshEvents();
-    showToast('Událost byla odstraněna');
+    try {
+      await activeCalendarRepo.deleteEvent(eventId);
+      await refreshEvents();
+      showToast('Událost byla odstraněna');
+    } catch (err) {
+      showToast(
+        err instanceof Error ? err.message : 'Událost nelze odstranit.'
+      );
+    }
   };
 
   // Tasks CRUD
@@ -232,7 +333,8 @@ export function App() {
         openTaskCount={openTaskCount}
         openShoppingCount={openShoppingCount}
         bakalariAlertCount={bakalariAlertCount}
-        calendarProviderName={dataServices.calendar.providerName}
+        isGoogleConnected={Boolean(googleSession)}
+        onOpenGoogleConnect={() => setIsGoogleModalOpen(true)}
       />
 
       <div className="app-main-column">
@@ -252,6 +354,9 @@ export function App() {
               activeMemberIds={activeMemberIds}
               anchorDate={anchorDate}
               viewMode={calendarViewMode}
+              isGoogleConnected={Boolean(googleSession)}
+              googleEmail={googleSession?.email}
+              onOpenGoogleConnect={() => setIsGoogleModalOpen(true)}
               onChangeAnchorDate={setAnchorDate}
               onChangeViewMode={setCalendarViewMode}
               onCreateEvent={handleCreateEvent}
@@ -303,6 +408,21 @@ export function App() {
           )}
         </main>
       </div>
+
+      <GoogleConnectModal
+        isOpen={isGoogleModalOpen}
+        onClose={() => setIsGoogleModalOpen(false)}
+        session={googleSession}
+        clientId={googleClientId}
+        mappings={calendarMappings}
+        members={members}
+        isLoading={isGoogleLoading}
+        error={googleError}
+        onSignIn={handleGoogleSignIn}
+        onSignOut={handleGoogleSignOut}
+        onRefresh={refreshEvents}
+        onUpdateMapping={handleUpdateCalendarMapping}
+      />
 
       {toast && (
         <div className="toast-banner" role="status" aria-live="polite">

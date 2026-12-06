@@ -3,6 +3,7 @@ import {
   ChevronLeft,
   ChevronRight,
   GitMerge,
+  LogIn,
   MapPin,
   Plus,
   Trash2,
@@ -33,6 +34,9 @@ interface CalendarViewProps {
   activeMemberIds: MemberId[];
   anchorDate: Date;
   viewMode: CalendarViewMode;
+  isGoogleConnected: boolean;
+  googleEmail?: string;
+  onOpenGoogleConnect: () => void;
   onChangeAnchorDate: (date: Date) => void;
   onChangeViewMode: (mode: CalendarViewMode) => void;
   onCreateEvent: (input: CreateCalendarEventInput) => Promise<void>;
@@ -41,9 +45,26 @@ interface CalendarViewProps {
 
 const DAY_HOURS = Array.from({ length: 15 }, (_, i) => i + 7); // 07:00 - 21:00
 
-function getEventDateKey(ev: CalendarEvent): string {
-  if (ev.allDay) return ev.start.slice(0, 10);
-  return toDateKey(new Date(ev.start));
+function getEventDateKeys(ev: CalendarEvent): string[] {
+  if (!ev.allDay) {
+    return [toDateKey(new Date(ev.start))];
+  }
+  const startKey = ev.start.slice(0, 10);
+  const endKey = ev.end.slice(0, 10);
+  if (endKey <= startKey) return [startKey];
+
+  const keys: string[] = [];
+  const [sy, sm, sd] = startKey.split('-').map(Number);
+  const [ey, em, ed] = endKey.split('-').map(Number);
+  const cur = new Date(sy, sm - 1, sd);
+  const last = new Date(ey, em - 1, ed);
+  let guard = 0;
+  while (cur <= last && guard < 31) {
+    keys.push(toDateKey(cur));
+    cur.setDate(cur.getDate() + 1);
+    guard++;
+  }
+  return keys;
 }
 
 export function CalendarView({
@@ -52,6 +73,9 @@ export function CalendarView({
   activeMemberIds,
   anchorDate,
   viewMode,
+  isGoogleConnected,
+  googleEmail,
+  onOpenGoogleConnect,
   onChangeAnchorDate,
   onChangeViewMode,
   onCreateEvent,
@@ -86,10 +110,11 @@ export function CalendarView({
   const eventsByDay = useMemo(() => {
     const map = new Map<string, CalendarEvent[]>();
     for (const ev of visibleEvents) {
-      const key = getEventDateKey(ev);
-      const list = map.get(key) ?? [];
-      list.push(ev);
-      map.set(key, list);
+      for (const key of getEventDateKeys(ev)) {
+        const list = map.get(key) ?? [];
+        list.push(ev);
+        map.set(key, list);
+      }
     }
     return map;
   }, [visibleEvents]);
@@ -284,12 +309,28 @@ export function CalendarView({
 
           <button
             type="button"
-            className="btn-primary"
-            onClick={() => openAddModalForDate(anchorDate)}
+            className="btn-secondary"
+            onClick={onOpenGoogleConnect}
+            title={
+              isGoogleConnected
+                ? `Připojeno: ${googleEmail}`
+                : 'Přihlásit se k vlastnímu Google Kalendáři'
+            }
           >
-            <Plus size={18} />
-            <span>Nová událost</span>
+            <LogIn size={16} />
+            <span>{isGoogleConnected ? 'Google připojen' : 'Připojit Google'}</span>
           </button>
+
+          {!isGoogleConnected && (
+            <button
+              type="button"
+              className="btn-primary"
+              onClick={() => openAddModalForDate(anchorDate)}
+            >
+              <Plus size={18} />
+              <span>Nová událost</span>
+            </button>
+          )}
         </div>
       </div>
 

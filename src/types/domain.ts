@@ -1,4 +1,4 @@
-export type MemberId = 'mama' | 'tata' | 'ema' | 'matej';
+export type MemberId = 'mama' | 'tata' | 'vojta' | 'adelka';
 
 export interface FamilyMember {
   id: MemberId;

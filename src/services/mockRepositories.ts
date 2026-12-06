@@ -48,7 +48,7 @@ export class InMemoryFamilyRepository implements FamilyRepository {
  * that `GoogleCalendarRepository` will use later.
  */
 export class InMemoryCalendarRepository implements CalendarRepository {
-  readonly providerName = 'Mock paměť (+ slučování duplicit)';
+  readonly providerName = 'Ukázková data (nepřihlášeno)';
   private rawEvents: RawCalendarEvent[];
 
   constructor(anchorDate = new Date()) {

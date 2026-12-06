@@ -38,7 +38,7 @@ export function TasksView({
 }: TasksViewProps) {
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [title, setTitle] = useState('');
-  const [memberId, setMemberId] = useState<MemberId>('ema');
+  const [memberId, setMemberId] = useState<MemberId>('vojta');
   const [points, setPoints] = useState(10);
   const [frequency, setFrequency] = useState<TaskFrequency>('daily');
   const [timeOfDay, setTimeOfDay] = useState<'morning' | 'afternoon' | 'evening'>(
